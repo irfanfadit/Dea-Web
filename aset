@@ -1,0 +1,47 @@
+dist/
+node_modules/
+
+import {cpSync,readFileSync} from 'node:fs'
+import {Script} from 'node:vm'
+new Script(readFileSync('public/app.js','utf8'))
+cpSync('public','dist',{recursive:true})
+
+{"name":"dea-bakery","private":true,"version":"3.0.0","type":"module","engines":{"node":">=20"},"scripts":{"dev":"node server.mjs","start":"node server.mjs","build":"node build.mjs"}}
+
+# Dea Bakery V3
+
+Gunakan folder public sebagai sumber website. Edit public/index.html, public/style.css dan public/app.js. Aset, katalog, dan lisensi font ada di public. Tidak perlu API key Gemini.
+
+## Import ke Google AI Studio
+1. Ekstrak ZIP. Buat repositori GitHub khusus. Gunakan GitHub Desktop untuk memasukkan seluruh folder proyek lalu publish sebagai private. Pastikan package.json, server.mjs, build.mjs dan public berada di root repositori.
+2. Buka https://aistudio.google.com/apps dan pilih Build, lalu + (Add files) dan Import from GitHub. Hubungkan akun dan pilih repositori tadi.
+3. Masukkan prompt berikut.
+
+> Jalankan proyek Dea Bakery yang sudah ada dengan npm run dev. Pertahankan seluruh HTML, CSS, JS, gambar, font, konten, animasi, navigasi hash, dan desain desktop maupun mobile di public. Gunakan server.mjs dan PORT dari environment. Jangan membuat ulang desain atau menambah Gemini API. Periksa preview dan perbaiki hanya bila ada error teknis.
+
+4. Periksa menu, formulir dan tautan di preview. Pilih Publish dan ikuti opsi deployment yang ditawarkan akun. Periksa akses dan biaya sebelum konfirmasi. Jangan menimpa website utama tanpa persetujuan.
+
+## Teknis
+Node.js 22 direkomendasikan. npm start atau npm run dev melayani public pada PORT (default 3000). npm run build menyalin public ke dist untuk hosting statis. Jangan unggah dist atau node_modules ke GitHub.
+
+Data produk, toko dan blog adalah snapshot. Periksa kembali harga dan syarat sebelum tayang. Instagram mencoba memuat feed WordPress dengan cadangan lokal. Coda, peta dan tautan eksternal butuh internet. Geolokasi memerlukan HTTPS dan izin pengguna. Uji kembali pada URL publik karena iframe preview dapat membatasi akses.
+
+https://ai.google.dev/gemini-api/docs/aistudio-build-mode
+https://ai.google.dev/gemini-api/docs/aistudio-deploying
+
+import {createServer} from 'node:http'
+import {readFile,readdir} from 'node:fs/promises'
+import {extname,sep} from 'node:path'
+const root=new URL('./public/',import.meta.url)
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain'}
+const files=new Set((await readdir(root,{recursive:true})).map(f=>f.split(sep).join('/')))
+createServer(async(req,res)=>{
+ try{
+ const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname.slice(1))||'index.html'
+ const mime=types[extname(name)]
+ if(!files.has(name)||!mime||!['GET','HEAD'].includes(req.method))throw Error()
+ const body=await readFile(new URL(name,root))
+ res.writeHead(200,{'Content-Type':mime,'Cache-Control':mime.startsWith('image/')?'public,max-age=3600':'no-cache'})
+ res.end(body)
+ }catch{res.writeHead(404);res.end('Not found')}
+}).listen(Number(process.env.PORT||3000),'0.0.0.0')
